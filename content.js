@@ -235,8 +235,18 @@
     periodicSweep(rules);
   };
 
+  // Match current hostname against user rules keys (suffix match)
+  const getUserRulesForHost = (userRules) => {
+    if (!userRules) return [];
+    const host = location.hostname.replace(/^www\./, '');
+    for (const key of Object.keys(userRules)) {
+      if (host === key || host.endsWith('.' + key)) return userRules[key];
+    }
+    return [];
+  };
+
   // 1. Check global enabled flag + whitelist
-  chrome.storage.local.get(['enabled', 'remoteRules'], (data) => {
+  chrome.storage.local.get(['enabled', 'remoteRules', 'userRules', 'filterSubscriptions'], (data) => {
     if (data.enabled === false) {
       console.log('[AAK] extension disabled — skipping');
       return;
@@ -248,11 +258,18 @@
         return;
       }
 
-      // 2. Merge remote rules (from background fetch) with local rules
-      const local  = window._AAK_RULES || [];
-      const remote = data.remoteRules  || [];
-      const merged = [...local, ...remote];
-      if (remote.length) console.log(`[AAK] merged ${remote.length} remote rule(s)`);
+      // 2. Merge user + local + remote + subscription rules
+      const local     = window._AAK_RULES || [];
+      const remote    = data.remoteRules  || [];
+      const userSels  = getUserRulesForHost(data.userRules);
+      const userRules = userSels.map((selector) => ({ selector, action: 'remove' }));
+      const subRules  = (data.filterSubscriptions || [])
+        .filter((s) => s.enabled !== false && Array.isArray(s.rules))
+        .flatMap((s) => s.rules);
+      const merged    = [...userRules, ...local, ...remote, ...subRules];
+      if (userRules.length) console.log(`[AAK] applied ${userRules.length} user rule(s)`);
+      if (remote.length)    console.log(`[AAK] merged ${remote.length} remote rule(s)`);
+      if (subRules.length)  console.log(`[AAK] merged ${subRules.length} subscription rule(s)`);
       run(merged);
     });
   });

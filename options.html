@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WallBreaker — Settings</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #0a0a0e;
+      color: #e8e8f0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      font-size: 13px;
+      line-height: 1.5;
+      padding: 48px 32px;
+      max-width: 820px;
+      margin: 0 auto;
+    }
+    header { margin-bottom: 40px; display: flex; align-items: center; gap: 14px; }
+    .logo {
+      width: 40px; height: 40px;
+      background: linear-gradient(135deg, #6c63ff 0%, #3ecf8e 100%);
+      border-radius: 9px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; flex-shrink: 0;
+    }
+    h1 { font-size: 20px; font-weight: 700; color: #fff; letter-spacing: -0.01em; }
+    header .sub { font-size: 11px; color: #6b6b80; margin-top: 2px; }
+
+    section {
+      background: #11111a;
+      border: 1px solid #22222e;
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 18px;
+    }
+    h2 { font-size: 14px; font-weight: 600; color: #fff; margin-bottom: 4px; }
+    .sec-sub { font-size: 12px; color: #6b6b80; margin-bottom: 18px; }
+
+    .empty { color: #4a4a60; font-size: 12px; font-style: italic; padding: 10px 0; }
+
+    .rule-group {
+      border-top: 1px solid #1e1e2a;
+      padding: 14px 0;
+    }
+    .rule-group:first-of-type { border-top: none; padding-top: 0; }
+    .rule-host {
+      font-size: 12px; font-weight: 600; color: #3ecf8e;
+      margin-bottom: 8px; font-family: 'SF Mono', Menlo, monospace;
+    }
+    .rule-item {
+      display: flex; align-items: center; gap: 8px;
+      padding: 6px 10px;
+      background: #191926;
+      border-radius: 6px;
+      margin-bottom: 6px;
+      font-family: 'SF Mono', Menlo, monospace;
+      font-size: 11px;
+    }
+    .rule-item .sel { flex: 1; color: #e8e8f0; word-break: break-all; }
+    .rule-item button {
+      background: transparent;
+      border: 1px solid #3a3a4a;
+      color: #ff7e7e;
+      border-radius: 4px;
+      padding: 3px 8px;
+      font-size: 10px;
+      cursor: pointer;
+    }
+    .rule-item button:hover { background: #2a1a1e; border-color: #ff4e4e; }
+
+    .add-row { display: flex; gap: 8px; margin-top: 14px; }
+    input[type="text"], input[type="url"] {
+      flex: 1;
+      background: #191926;
+      border: 1px solid #2a2a38;
+      color: #e8e8f0;
+      padding: 9px 11px;
+      border-radius: 6px;
+      font-family: 'SF Mono', Menlo, monospace;
+      font-size: 11px;
+    }
+    input:focus { outline: none; border-color: #6c63ff; }
+    button.primary {
+      background: #6c63ff;
+      border: none;
+      color: #fff;
+      padding: 9px 18px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    button.primary:hover { background: #7b73ff; }
+    button.ghost {
+      background: transparent;
+      border: 1px solid #2a2a38;
+      color: #9090a8;
+      padding: 9px 16px;
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    button.ghost:hover { background: #1a1a24; color: #e8e8f0; }
+
+    .sub-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px;
+      background: #191926;
+      border-radius: 6px;
+      margin-bottom: 6px;
+    }
+    .sub-item .info { flex: 1; min-width: 0; }
+    .sub-item .name { font-weight: 600; color: #fff; font-size: 12px; margin-bottom: 2px; }
+    .sub-item .url  { font-size: 10px; color: #6b6b80; font-family: 'SF Mono', Menlo, monospace; word-break: break-all; }
+    .sub-item .meta { font-size: 10px; color: #4a4a60; margin-top: 3px; }
+
+    .io-row { display: flex; gap: 10px; margin-top: 14px; }
+    .io-row button { flex: 1; }
+    .hint { font-size: 11px; color: #4a4a60; margin-top: 10px; line-height: 1.5; }
+    a { color: #6c63ff; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="logo">🛡</div>
+    <div>
+      <h1>WallBreaker Settings</h1>
+      <div class="sub">Manage user rules, filter subscriptions, and advanced options</div>
+    </div>
+  </header>
+
+  <section>
+    <h2>User rules</h2>
+    <div class="sec-sub">Rules you created with the element picker, grouped by site. These run before the built-in and remote rules.</div>
+    <div id="rulesList"><div class="empty">No user rules yet. Use the picker in the popup to create one.</div></div>
+    <div class="add-row">
+      <input type="text" id="newHost" placeholder="example.com" />
+      <input type="text" id="newSelector" placeholder=".wall-overlay, #paywall" />
+      <button class="primary" id="addRuleBtn">Add</button>
+    </div>
+    <div class="hint">Plain CSS selector. Host is matched as a suffix, so <code>example.com</code> also covers <code>www.example.com</code> and <code>sub.example.com</code>.</div>
+    <div class="io-row">
+      <button class="ghost" id="exportBtn">Export rules (JSON)</button>
+      <button class="ghost" id="importBtn">Import rules (JSON)</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Filter subscriptions</h2>
+    <div class="sec-sub">Subscribe to community-maintained filter lists. Supported format: JSON feed with <code>rules</code> array (same shape as our own).</div>
+    <div id="subsList"><div class="empty">No subscriptions.</div></div>
+    <div class="add-row">
+      <input type="url" id="newSubUrl" placeholder="https://example.com/filter.json" />
+      <button class="primary" id="addSubBtn">Subscribe</button>
+    </div>
+    <div class="hint">Subscriptions refresh automatically every 6 hours along with the built-in feed.</div>
+  </section>
+
+  <section>
+    <h2>Diagnostics</h2>
+    <div class="sec-sub">Useful info when reporting a broken site.</div>
+    <div id="diag" style="font-family:'SF Mono',Menlo,monospace;font-size:11px;color:#9090a8;line-height:1.8;">loading…</div>
+  </section>
+
+  <script src="options.js"></script>
+</body>
+</html>

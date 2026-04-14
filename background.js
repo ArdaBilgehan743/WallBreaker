@@ -42,6 +42,7 @@ chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === RULE_UPDATE_ALARM) {
     console.log('[AAK] Rule update alarm fired — fetching remote rules');
     fetchRemoteRules();
+    fetchAllSubscriptions();
   }
 });
 
@@ -64,6 +65,40 @@ const fetchRemoteRules = async () => {
     // Network failure or bad payload — leave existing cached remoteRules untouched.
     console.warn('[AAK] Remote rule fetch failed, keeping cached rules:', err.message);
   }
+};
+
+// ─── Filter subscriptions ────────────────────────────────────────────────────
+// Stored as: filterSubscriptions: [{url, name, enabled, rules, ruleCount, lastFetched, error}]
+const fetchSubscription = async (sub) => {
+  try {
+    const r = await fetch(sub.url, { cache: 'no-cache' });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const payload = await r.json();
+    const rules = Array.isArray(payload) ? payload
+                : Array.isArray(payload.rules) ? payload.rules
+                : null;
+    if (!rules) throw new Error('not a rule array / missing "rules" field');
+    sub.rules       = rules;
+    sub.ruleCount   = rules.length;
+    sub.name        = sub.name || payload.name || new URL(sub.url).hostname;
+    sub.lastFetched = Date.now();
+    sub.error       = null;
+  } catch (err) {
+    sub.error = err.message;
+    console.warn(`[AAK] subscription fetch failed (${sub.url}):`, err.message);
+  }
+  return sub;
+};
+
+const fetchAllSubscriptions = () => {
+  chrome.storage.local.get('filterSubscriptions', async (data) => {
+    const subs = data.filterSubscriptions || [];
+    if (subs.length === 0) return;
+    await Promise.all(subs.filter((s) => s.enabled !== false).map(fetchSubscription));
+    chrome.storage.local.set({ filterSubscriptions: subs }, () => {
+      console.log(`[AAK] refreshed ${subs.length} subscription(s)`);
+    });
+  });
 };
 
 // ─── Rule stats helpers ───────────────────────────────────────────────────────
@@ -147,6 +182,104 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         console.log(`[AAK] removed from whitelist: ${host}`);
         sendResponse({ ok: true, whitelist: list });
       });
+    });
+    return true;
+  }
+
+  // ─── Element picker ────────────────────────────────────────────────────────
+  if (message.type === 'startPicker') {
+    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+      const tab = tabs[0];
+      if (!tab || !tab.id) { sendResponse({ ok: false, reason: 'no tab' }); return; }
+      chrome.scripting.executeScript(
+        { target: { tabId: tab.id, allFrames: false }, files: ['picker.js'] },
+        () => {
+          if (chrome.runtime.lastError) {
+            console.warn('[AAK] picker inject failed:', chrome.runtime.lastError.message);
+            sendResponse({ ok: false, reason: chrome.runtime.lastError.message });
+          } else {
+            sendResponse({ ok: true });
+          }
+        }
+      );
+    });
+    return true;
+  }
+
+  // ─── User rules (from picker or options page) ──────────────────────────────
+  if (message.type === 'addUserRule') {
+    const host = (message.host || '').replace(/^www\./, '');
+    const selector = (message.selector || '').trim();
+    if (!host || !selector) { sendResponse({ ok: false, reason: 'missing fields' }); return true; }
+    chrome.storage.local.get('userRules', (data) => {
+      const rules = data.userRules || {};
+      const list  = rules[host] || [];
+      if (!list.includes(selector)) list.push(selector);
+      rules[host] = list;
+      chrome.storage.local.set({ userRules: rules }, () => {
+        console.log(`[AAK] user rule added on ${host}: ${selector}`);
+        sendResponse({ ok: true });
+      });
+    });
+    return true;
+  }
+
+  if (message.type === 'removeUserRule') {
+    const host = (message.host || '').replace(/^www\./, '');
+    const selector = message.selector || '';
+    chrome.storage.local.get('userRules', (data) => {
+      const rules = data.userRules || {};
+      if (rules[host]) {
+        rules[host] = rules[host].filter((s) => s !== selector);
+        if (rules[host].length === 0) delete rules[host];
+      }
+      chrome.storage.local.set({ userRules: rules }, () => {
+        sendResponse({ ok: true });
+      });
+    });
+    return true;
+  }
+
+  if (message.type === 'getUserRules') {
+    chrome.storage.local.get('userRules', (data) => {
+      sendResponse({ userRules: data.userRules || {} });
+    });
+    return true;
+  }
+
+  // ─── Filter subscriptions ─────────────────────────────────────────────────
+  if (message.type === 'subscription:add') {
+    const url = (message.url || '').trim();
+    if (!/^https?:\/\//.test(url)) { sendResponse({ ok: false, reason: 'invalid URL' }); return true; }
+    chrome.storage.local.get('filterSubscriptions', async (data) => {
+      const subs = data.filterSubscriptions || [];
+      if (subs.some((s) => s.url === url)) { sendResponse({ ok: false, reason: 'already subscribed' }); return; }
+      const sub = { url, name: '', enabled: true, rules: [], ruleCount: 0, lastFetched: null, error: null };
+      await fetchSubscription(sub);
+      subs.push(sub);
+      chrome.storage.local.set({ filterSubscriptions: subs }, () => sendResponse({ ok: true }));
+    });
+    return true;
+  }
+
+  if (message.type === 'subscription:remove') {
+    chrome.storage.local.get('filterSubscriptions', (data) => {
+      const subs = data.filterSubscriptions || [];
+      subs.splice(message.index, 1);
+      chrome.storage.local.set({ filterSubscriptions: subs }, () => sendResponse({ ok: true }));
+    });
+    return true;
+  }
+
+  if (message.type === 'subscription:refresh') {
+    chrome.storage.local.get('filterSubscriptions', async (data) => {
+      const subs = data.filterSubscriptions || [];
+      if (subs[message.index]) {
+        await fetchSubscription(subs[message.index]);
+        chrome.storage.local.set({ filterSubscriptions: subs }, () => sendResponse({ ok: true }));
+      } else {
+        sendResponse({ ok: false });
+      }
     });
     return true;
   }

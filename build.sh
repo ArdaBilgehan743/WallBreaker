@@ -15,6 +15,9 @@ INCLUDES=(
   content.js
   popup.html
   popup.js
+  options.html
+  options.js
+  picker.js
   icons
   rules
   surrogates

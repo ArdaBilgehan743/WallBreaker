@@ -11,6 +11,8 @@ const ruleCount     = document.getElementById('ruleCount');
 const ruleUpdated   = document.getElementById('ruleUpdated');
 const siteHost      = document.getElementById('siteHost');
 const siteToggleBtn = document.getElementById('siteToggleBtn');
+const pickerBtn     = document.getElementById('pickerBtn');
+const optionsBtn    = document.getElementById('optionsBtn');
 
 let currentHost = '';
 
@@ -108,6 +110,22 @@ siteToggleBtn.addEventListener('click', () => {
       renderSiteButton(currentHost, type === 'addToWhitelist');
     });
   });
+});
+
+// ── Element picker ───────────────────────────────────────────────────────────
+pickerBtn.addEventListener('click', () => {
+  chrome.runtime.sendMessage({ type: 'startPicker' }, () => {
+    window.close();
+  });
+});
+
+// ── Options page ─────────────────────────────────────────────────────────────
+optionsBtn.addEventListener('click', () => {
+  if (chrome.runtime.openOptionsPage) {
+    chrome.runtime.openOptionsPage();
+  } else {
+    chrome.tabs.create({ url: chrome.runtime.getURL('options.html') });
+  }
 });
 
 // ── Live updates ─────────────────────────────────────────────────────────────
