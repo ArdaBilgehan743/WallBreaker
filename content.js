@@ -44,8 +44,14 @@
     return false;
   };
 
-  // Shadow DOM-aware querySelector — traverses up to 3 levels deep
+  // Shadow DOM-aware querySelector — traverses up to 3 levels deep.
+  // Procedural selectors (e.g. :has-text, :upward) are dispatched to the
+  // procedural evaluator (loaded from rules/procedural.js before content.js).
   const querySelectorAllDeep = (selector, root = document, depth = 0) => {
+    const proc = window._AAK_PROCEDURAL;
+    if (proc && proc.isProcedural(selector)) {
+      return proc.query(selector);
+    }
     if (depth > 3) return [];
     let results = [];
     try { results = [...root.querySelectorAll(selector)]; } catch (_) {}
@@ -55,6 +61,13 @@
       }
     });
     return results;
+  };
+
+  // Current hostname, used for per-rule except[] filtering.
+  const CURRENT_HOST = location.hostname.replace(/^www\./, '');
+  const ruleAppliesHere = (rule) => {
+    if (!rule.except || !Array.isArray(rule.except)) return true;
+    return !rule.except.some((h) => CURRENT_HOST === h || CURRENT_HOST.endsWith('.' + h));
   };
 
   // Match current hostname against per-site rule keys (supports suffix matching)
@@ -90,10 +103,12 @@
     }
 
     allRules.forEach((rule) => {
+      if (!ruleAppliesHere(rule)) return;
 
-      // ── Selector-based removal (shadow DOM aware) ─────────────────────────
+      // ── Selector-based removal (shadow DOM aware + procedural) ────────────
       if (rule.action === 'remove' && rule.selector) {
         querySelectorAllDeep(rule.selector).forEach((el) => {
+          if (isConsentBanner(el)) return;
           console.log(`[AAK] removed by selector: ${rule.selector}`);
           el.remove();
           removed++;
