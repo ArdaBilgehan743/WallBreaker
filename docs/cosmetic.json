@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "name": "Anti-Adblock Killer — Remote Cosmetic Feed",
+  "updated": "2026-04-14",
+  "rules": [
+    { "selector": "[class*=\"adblock-wall\"]", "action": "remove" },
+    { "selector": "[class*=\"adblock-overlay\"]", "action": "remove" },
+    { "selector": "[class*=\"adblock-modal\"]", "action": "remove" },
+    { "selector": "[class*=\"adblock-banner\"]", "action": "remove" },
+    { "selector": "[class*=\"adblock-detected\"]", "action": "remove" },
+    { "selector": "[class*=\"adblocker-detected\"]", "action": "remove" },
+    { "selector": "[class*=\"anti-adblock\"]", "action": "remove" },
+    { "selector": "[class*=\"zeph-ad-block\"]", "action": "remove" },
+    { "selector": "[class*=\"zeph-backdrop\"]", "action": "remove" },
+    { "selector": "[class*=\"piano-\"]", "action": "remove" },
+    { "selector": "[class*=\"tp-modal\"]", "action": "remove" },
+    { "selector": "[class*=\"tp-backdrop\"]", "action": "remove" },
+    { "selector": "[class*=\"sp-message\"]", "action": "remove" },
+    { "selector": "[id*=\"sp-message\"]", "action": "remove" },
+    { "selector": "[class*=\"fc-ab-\"]", "action": "remove" },
+    { "selector": ".fc-ab-root", "action": "remove" },
+    { "selector": "[class*=\"paywall\"]", "action": "remove" },
+    { "selector": "[class*=\"metered-wall\"]", "action": "remove" },
+    { "selector": "[class*=\"subscription-wall\"]", "action": "remove" },
+    { "selector": "tp-yt-paper-dialog", "action": "remove" },
+    { "selector": "[class*=\"ytd-enforcement\"]", "action": "remove" },
+    { "action": "removeAncestor", "ancestorDepth": 4, "textContains": [
+        "please disable your ad blocker",
+        "we see you're using an ad blocker",
+        "ad blocker detected",
+        "disable your adblocker",
+        "reklam engelleyici",
+        "lütfen reklam engelleyici",
+        "reklamsız deneyim",
+        "adblock kullandığınızı tespit ettik"
+      ]
+    }
+  ]
+}

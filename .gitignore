@@ -1,0 +1,8 @@
+node_modules/
+_metadata/
+test-*.png
+*.log
+.DS_Store
+.vscode/
+.idea/
+dist/
